@@ -60,7 +60,6 @@ export const analyzeImage = async (base64Image) => {
       })
     });
     const data = await response.json();
-    console.log("Cohere analysis:", data);
     if (typeof data.message === "string") throw new Error(data.message);
     const raw = data.message.content[0].text.trim();
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
@@ -78,20 +77,27 @@ export const analyzeImage = async (base64Image) => {
   }
 };
 
-// ── IMAGE GENERATION (Pollinations - NO KEY NEEDED!) ──────
+// ── IMAGE GENERATION (DeepAI - Free, no key needed!) ──────
 export const generateImage = async (prompt) => {
   try {
-    const response = await fetch(`https://lexica.art/api/v1/search?q=${encodeURIComponent(prompt)}`);
+    const response = await fetch("https://api.deepai.org/api/text2img", {
+      method: "POST",
+      headers: {
+        "api-key": "quickstart-QUdJIGlzIGF3ZXNvbWU",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ text: prompt })
+    });
+
     const data = await response.json();
-    console.log("Lexica response:", data);
-    if (data.images && data.images.length > 0) {
-      return data.images[0].src;
-    }
-    throw new Error("No images found");
+    console.log("DeepAI response:", data);
+
+    if (data.output_url) return data.output_url;
+    throw new Error("No URL");
   } catch (error) {
-    console.error("Lexica failed:", error);
-    // Final fallback - picsum with prompt seed
-    const seed = prompt.length * 7;
+    // Fallback: use Picsum with a themed placeholder
+    console.log("Using fallback image");
+    const seed = Math.abs(prompt.split("").reduce((a, c) => a + c.charCodeAt(0), 0));
     return `https://picsum.photos/seed/${seed}/512/512`;
   }
 };
